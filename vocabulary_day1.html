@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>오늘의 단어 — 1일차</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;background:#f4f6f8;min-height:100vh;padding:0 0 4rem;}
+
+/* ── TOP BAR ── */
+.topbar{background:#fff;border-bottom:1px solid #e2e8f0;padding:14px 1rem;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+.topbar-title{font-size:15px;font-weight:700;color:#1a1a2e;}
+.topbar-sub{font-size:12px;color:#888;}
+.day-badge{background:#E1F5EE;color:#0F6E56;font-size:12px;font-weight:700;padding:4px 12px;border-radius:99px;}
+
+/* ── SCREEN MANAGER ── */
+.screen{display:none;max-width:600px;margin:0 auto;padding:1.5rem 1rem;}
+.screen.active{display:block;}
+
+/* ── STEP INDICATOR ── */
+.steps{display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:1.5rem;}
+.step-dot{width:28px;height:28px;border-radius:50%;border:2px solid #e2e8f0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#aaa;background:#fff;transition:all .3s;}
+.step-dot.done{background:#1D9E75;border-color:#1D9E75;color:#fff;}
+.step-dot.active{border-color:#1D9E75;color:#1D9E75;}
+.step-line{width:20px;height:2px;background:#e2e8f0;border-radius:1px;}
+.step-line.done{background:#1D9E75;}
+
+/* ── INTRO SCREEN ── */
+.intro-card{background:#fff;border-radius:20px;border:1.5px solid #e2e8f0;padding:2rem 1.5rem;text-align:center;box-shadow:0 2px 12px rgba(0,0,0,.06);}
+.intro-icon{font-size:48px;margin-bottom:1rem;}
+.intro-title{font-size:22px;font-weight:700;color:#1a1a2e;margin-bottom:.5rem;}
+.intro-desc{font-size:14px;color:#666;line-height:1.7;margin-bottom:1.5rem;}
+.group-pills{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:1.5rem;}
+.pill{padding:6px 14px;border-radius:99px;font-size:13px;font-weight:600;}
+.pill-easy{background:#E1F5EE;color:#0F6E56;}
+.pill-hard{background:#E6F1FB;color:#185FA5;}
+.big-btn{width:100%;padding:15px;border-radius:14px;border:none;background:#1D9E75;color:#fff;font-size:17px;font-weight:700;cursor:pointer;font-family:inherit;box-shadow:0 4px 14px rgba(29,158,117,.3);transition:background .2s;}
+.big-btn:hover{background:#0F6E56;}
+
+/* ── FLASHCARD SCREEN ── */
+.fc-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;}
+.fc-progress-text{font-size:13px;color:#888;}
+.fc-prog-wrap{height:6px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin-bottom:1.25rem;}
+.fc-prog-fill{height:100%;border-radius:99px;transition:width .4s;background:#1D9E75;}
+
+.card-wrap{perspective:800px;margin-bottom:1.25rem;}
+.card{width:100%;min-height:240px;position:relative;transform-style:preserve-3d;transition:transform .5s ease;cursor:pointer;border-radius:20px;}
+.card.flipped{transform:rotateY(180deg);}
+.card-face{position:absolute;width:100%;min-height:240px;backface-visibility:hidden;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem 1.5rem;text-align:center;border:1.5px solid #e2e8f0;box-shadow:0 4px 16px rgba(0,0,0,.07);}
+.card-front{background:#fff;}
+.card-back{background:#f0faf6;transform:rotateY(180deg);}
+
+.card-type-badge{font-size:11px;font-weight:700;padding:3px 10px;border-radius:99px;margin-bottom:1rem;}
+.badge-easy{background:#E1F5EE;color:#0F6E56;}
+.badge-hard{background:#E6F1FB;color:#185FA5;}
+
+.card-word{font-size:36px;font-weight:800;color:#1a1a2e;margin-bottom:.5rem;letter-spacing:.02em;}
+.card-hint{font-size:13px;color:#aaa;}
+.card-meaning{font-size:18px;font-weight:600;color:#0F6E56;margin-bottom:.75rem;line-height:1.5;}
+.card-example{font-size:14px;color:#555;line-height:1.7;background:#fff;border-radius:10px;padding:.75rem 1rem;width:100%;}
+.card-example em{font-style:normal;font-weight:700;color:#1D9E75;}
+.flip-hint{font-size:12px;color:#bbb;margin-top:.5rem;}
+
+.card-btns{display:flex;gap:10px;}
+.card-btn{flex:1;padding:13px;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .2s;border:1.5px solid #e2e8f0;background:#fff;color:#1a1a2e;}
+.card-btn:hover{background:#f4f6f8;}
+.card-btn.primary{background:#1D9E75;color:#fff;border-color:#1D9E75;box-shadow:0 3px 10px rgba(29,158,117,.25);}
+.card-btn.primary:hover{background:#0F6E56;}
+
+.speak-mini{display:inline-flex;align-items:center;gap:5px;background:none;border:none;color:#aaa;font-size:13px;cursor:pointer;font-family:inherit;margin-top:.5rem;}
+.speak-mini svg{width:14px;height:14px;fill:currentColor;}
+.speak-mini:hover{color:#1D9E75;}
+
+/* ── REVIEW SCREEN ── */
+.review-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1.5rem;}
+.review-card{background:#fff;border:1.5px solid #e2e8f0;border-radius:12px;padding:1rem;cursor:pointer;transition:all .2s;text-align:left;}
+.review-card:hover{border-color:#9FE1CB;background:#f0faf6;}
+.review-card .rw{font-size:17px;font-weight:700;color:#1a1a2e;margin-bottom:3px;}
+.review-card .rm{font-size:12px;color:#666;line-height:1.4;}
+.review-card.easy-card{border-left:3px solid #1D9E75;}
+.review-card.hard-card{border-left:3px solid #378ADD;}
+
+/* ── QUIZ SCREEN ── */
+.quiz-q-badge{text-align:center;font-size:12px;color:#888;margin-bottom:1rem;}
+.quiz-word-box{background:#fff;border:1.5px solid #e2e8f0;border-radius:16px;padding:2rem;text-align:center;margin-bottom:1.25rem;box-shadow:0 2px 8px rgba(0,0,0,.05);}
+.quiz-word{font-size:32px;font-weight:800;color:#1a1a2e;margin-bottom:.5rem;}
+.quiz-sub{font-size:13px;color:#aaa;}
+.quiz-choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1rem;}
+.qc-btn{background:#fff;border:1.5px solid #e2e8f0;border-radius:12px;padding:14px 10px;font-size:14px;font-weight:500;color:#1a1a2e;cursor:pointer;transition:all .18s;text-align:center;line-height:1.4;font-family:inherit;box-shadow:0 1px 4px rgba(0,0,0,.04);}
+.qc-btn:hover:not(:disabled){background:#f0faf6;border-color:#9FE1CB;transform:translateY(-1px);}
+.qc-btn.correct{background:#E1F5EE;border-color:#1D9E75;color:#085041;}
+.qc-btn.wrong{background:#FCEBEB;border-color:#E24B4A;color:#501313;}
+.qc-btn:disabled{cursor:default;transform:none;}
+.quiz-feedback{text-align:center;font-size:15px;font-weight:600;min-height:22px;margin-bottom:.75rem;color:transparent;}
+.quiz-feedback.ok{color:#0F6E56;}
+.quiz-feedback.ng{color:#A32D2D;}
+.quiz-next{display:none;width:100%;padding:14px;border-radius:12px;border:none;background:#1D9E75;color:#fff;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;box-shadow:0 3px 10px rgba(29,158,117,.3);}
+.quiz-next:hover{background:#0F6E56;}
+
+/* ── RESULT SCREEN ── */
+.result-wrap{background:#fff;border-radius:20px;border:1.5px solid #e2e8f0;padding:2.5rem 1.5rem;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.07);}
+.result-icon{font-size:56px;display:block;margin-bottom:.75rem;}
+.result-title{font-size:24px;font-weight:700;color:#1a1a2e;margin-bottom:.5rem;}
+.result-sub{font-size:15px;color:#666;margin-bottom:.5rem;}
+.result-score{font-size:36px;font-weight:800;color:#1D9E75;margin-bottom:1.5rem;}
+.result-msg{font-size:14px;color:#888;background:#f4f6f8;border-radius:10px;padding:1rem;margin-bottom:1.5rem;line-height:1.7;}
+.result-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+.res-btn{padding:12px 24px;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .2s;}
+.res-btn-outline{border:1.5px solid #e2e8f0;background:#fff;color:#1a1a2e;}
+.res-btn-outline:hover{background:#f4f6f8;}
+.res-btn-primary{border:none;background:#1D9E75;color:#fff;box-shadow:0 3px 10px rgba(29,158,117,.3);}
+.res-btn-primary:hover{background:#0F6E56;}
+
+/* Confetti */
+#confetti-canvas{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9999;}
+
+@media(max-width:400px){
+  .card-word{font-size:28px;}
+  .quiz-word{font-size:26px;}
+  .review-grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+<canvas id="confetti-canvas"></canvas>
+
+<div class="topbar">
+  <div>
+    <div class="topbar-title">오늘의 단어 학습</div>
+    <div class="topbar-sub">매일 20단어씩 차곡차곡</div>
+  </div>
+  <span class="day-badge">1일차</span>
+</div>
+
+<!-- 1. 인트로 -->
+<div class="screen active" id="screen-intro">
+  <div class="intro-card">
+    <div class="intro-icon">📖</div>
+    <div class="intro-title">오늘의 단어 20개</div>
+    <div class="intro-desc">
+      카드를 넘기며 단어를 익히고<br>
+      마지막에 퀴즈로 확인해요!<br><br>
+      <strong>소리 듣기</strong> 버튼을 눌러 발음도 들어보세요.
+    </div>
+    <div class="group-pills">
+      <span class="pill pill-easy">쉬운 단어 10개 — 감정·일상</span>
+      <span class="pill pill-hard">어려운 단어 10개 — 사회·교과</span>
+    </div>
+    <button class="big-btn" onclick="startFlashcard()">학습 시작하기 →</button>
+  </div>
+</div>
+
+<!-- 2. 플래시카드 -->
+<div class="screen" id="screen-flashcard">
+  <div class="steps" id="steps-fc">
+    <div class="step-dot active" id="sd1">1</div>
+    <div class="step-line" id="sl1"></div>
+    <div class="step-dot" id="sd2">2</div>
+    <div class="step-line" id="sl2"></div>
+    <div class="step-dot" id="sd3">3</div>
+  </div>
+  <div class="fc-header">
+    <span style="font-size:14px;font-weight:600;color:#1a1a2e;">단어 카드</span>
+    <span class="fc-progress-text" id="fc-prog-text">1 / 20</span>
+  </div>
+  <div class="fc-prog-wrap"><div class="fc-prog-fill" id="fc-prog-fill" style="width:5%"></div></div>
+  <div class="card-wrap">
+    <div class="card" id="main-card" onclick="flipCard()">
+      <div class="card-face card-front" id="card-front">
+        <span class="card-type-badge" id="card-badge">쉬운 단어</span>
+        <div class="card-word" id="card-word"></div>
+        <div class="card-hint" id="card-hint"></div>
+        <button class="speak-mini" onclick="event.stopPropagation();speakWord()">
+          <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
+          소리 듣기
+        </button>
+        <div class="flip-hint">카드를 눌러서 뜻 확인 →</div>
+      </div>
+      <div class="card-face card-back" id="card-back">
+        <div class="card-meaning" id="card-meaning"></div>
+        <div class="card-example" id="card-example"></div>
+        <button class="speak-mini" onclick="event.stopPropagation();speakExample()">
+          <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
+          예문 듣기
+        </button>
+      </div>
+    </div>
+  </div>
+  <div class="card-btns">
+    <button class="card-btn" onclick="prevCard()">← 이전</button>
+    <button class="card-btn primary" id="fc-next-btn" onclick="nextCard()">다음 →</button>
+  </div>
+</div>
+
+<!-- 3. 복습 -->
+<div class="screen" id="screen-review">
+  <div class="steps">
+    <div class="step-dot done">1</div>
+    <div class="step-line done"></div>
+    <div class="step-dot active">2</div>
+    <div class="step-line"></div>
+    <div class="step-dot">3</div>
+  </div>
+  <div style="margin-bottom:1rem;">
+    <div style="font-size:16px;font-weight:700;color:#1a1a2e;margin-bottom:4px;">전체 단어 복습</div>
+    <div style="font-size:13px;color:#888;">카드를 눌러 뜻을 확인해 보세요</div>
+  </div>
+  <div class="review-grid" id="review-grid"></div>
+  <button class="big-btn" onclick="startQuiz()">퀴즈 시작하기 →</button>
+</div>
+
+<!-- 4. 퀴즈 -->
+<div class="screen" id="screen-quiz">
+  <div class="steps">
+    <div class="step-dot done">1</div>
+    <div class="step-line done"></div>
+    <div class="step-dot done">2</div>
+    <div class="step-line done"></div>
+    <div class="step-dot active">3</div>
+  </div>
+  <div class="quiz-q-badge" id="quiz-q-badge">1 / 20</div>
+  <div class="quiz-word-box">
+    <div class="quiz-word" id="quiz-word"></div>
+    <div class="quiz-sub">알맞은 뜻을 고르세요</div>
+  </div>
+  <div class="quiz-choices" id="quiz-choices"></div>
+  <div class="quiz-feedback" id="quiz-feedback"></div>
+  <button class="quiz-next" id="quiz-next" onclick="nextQuiz()">다음 →</button>
+</div>
+
+<!-- 5. 결과 -->
+<div class="screen" id="screen-result">
+  <div class="result-wrap">
+    <span class="result-icon" id="res-icon"></span>
+    <div class="result-title" id="res-title"></div>
+    <div class="result-sub"   id="res-sub"></div>
+    <div class="result-score" id="res-score"></div>
+    <div class="result-msg"   id="res-msg"></div>
+    <div class="result-btns">
+      <button class="res-btn res-btn-outline" onclick="restartQuiz()">퀴즈 다시 풀기</button>
+      <button class="res-btn res-btn-primary" onclick="goReview()">단어 다시 보기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════
+   단어 데이터 — 1일차
+   쉬운 10개: 감정·일상 어휘
+   어려운 10개: 사회·교과 개념어
+══════════════════════════════════ */
+var WORDS = [
+  /* ── 쉬운 10개: 감정·일상 ── */
+  {w:"기쁘다",  type:"easy", hint:"감정 표현",  meaning:"매우 즐겁고 행복한 느낌이다",         example:"친구가 생일을 챙겨줘서 <em>기뻤다</em>."},
+  {w:"슬프다",  type:"easy", hint:"감정 표현",  meaning:"마음이 아프고 눈물이 날 것 같은 느낌이다", example:"강아지가 아파서 <em>슬펐다</em>."},
+  {w:"화나다",  type:"easy", hint:"감정 표현",  meaning:"몹시 못마땅하고 성이 난 상태이다",      example:"약속을 지키지 않아서 <em>화가 났다</em>."},
+  {w:"부끄럽다",type:"easy", hint:"감정 표현",  meaning:"잘못이나 실수가 드러나 창피한 느낌이다", example:"발표할 때 목소리가 떨려서 <em>부끄러웠다</em>."},
+  {w:"무섭다",  type:"easy", hint:"감정 표현",  meaning:"두렵고 겁이 나는 느낌이다",           example:"밤에 혼자 있으면 <em>무서웠다</em>."},
+  {w:"피곤하다",type:"easy", hint:"몸 상태",   meaning:"몸이나 마음이 지쳐서 힘든 상태이다",    example:"하루 종일 걸었더니 <em>피곤했다</em>."},
+  {w:"배고프다",type:"easy", hint:"몸 상태",   meaning:"먹지 못해서 배에서 소리가 날 것 같다", example:"점심을 못 먹어서 <em>배가 고팠다</em>."},
+  {w:"걱정되다",type:"easy", hint:"감정 표현",  meaning:"일이 잘 안 될까봐 마음이 불안하다",    example:"시험 결과가 <em>걱정됐다</em>."},
+  {w:"설레다",  type:"easy", hint:"감정 표현",  meaning:"기대와 흥분으로 마음이 들뜨다",       example:"소풍 전날 밤에 <em>설레서</em> 잠이 안 왔다."},
+  {w:"외롭다",  type:"easy", hint:"감정 표현",  meaning:"혼자라서 쓸쓸하고 허전한 느낌이다",   example:"친구가 없어서 <em>외로웠다</em>."},
+
+  /* ── 어려운 10개: 사회·교과 ── */
+  {w:"권리",   type:"hard", hint:"사회·도덕",  meaning:"어떤 일을 당연히 할 수 있는 자격이나 힘", example:"모든 사람은 교육받을 <em>권리</em>가 있다."},
+  {w:"의무",   type:"hard", hint:"사회·도덕",  meaning:"반드시 해야 할 일이나 책임",           example:"학생의 <em>의무</em>는 성실하게 학교에 다니는 것이다."},
+  {w:"배려",   type:"hard", hint:"사회·도덕",  meaning:"다른 사람을 위해 마음을 쓰고 도와주는 것", example:"버스에서 자리를 양보하는 것은 <em>배려</em>이다."},
+  {w:"존중",   type:"hard", hint:"사회·도덕",  meaning:"상대방을 소중히 여기고 높이 대하는 것",  example:"친구의 의견을 <em>존중해야</em> 한다."},
+  {w:"협력",   type:"hard", hint:"사회·도덕",  meaning:"어떤 일을 함께 힘을 합쳐 도움",        example:"청소를 <em>협력해서</em> 하면 더 빨리 끝난다."},
+  {w:"책임",   type:"hard", hint:"사회·도덕",  meaning:"맡은 일을 끝까지 해내야 하는 의무",     example:"자신의 행동에 <em>책임</em>을 져야 한다."},
+  {w:"공정",   type:"hard", hint:"사회",      meaning:"어느 쪽에도 치우치지 않고 올바르고 평등함", example:"경기를 <em>공정하게</em> 진행해야 한다."},
+  {w:"평등",   type:"hard", hint:"사회",      meaning:"모든 사람이 같은 대우를 받는 것",        example:"법 앞에서 모든 사람은 <em>평등하다</em>."},
+  {w:"봉사",   type:"hard", hint:"사회·도덕",  meaning:"대가 없이 남을 위해 힘쓰는 것",         example:"주말에 양로원에서 <em>봉사활동</em>을 했다."},
+  {w:"규칙",   type:"hard", hint:"사회",      meaning:"여럿이 함께 지켜야 할 약속이나 기준",    example:"교실 <em>규칙</em>을 지키면 모두가 편하다."}
+];
+
+/* ════ STATE ════ */
+var fcIdx = 0;
+var fcFlipped = false;
+var quizList = [];
+var quizIdx = 0;
+var quizScore = 0;
+var quizAnswered = false;
+
+/* ════ SCREENS ════ */
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');});
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+/* ════ FLASHCARD ════ */
+function startFlashcard(){
+  fcIdx=0; showScreen('screen-flashcard'); renderCard();
+}
+function renderCard(){
+  var w=WORDS[fcIdx];
+  var card=document.getElementById('main-card');
+  card.classList.remove('flipped'); fcFlipped=false;
+  document.getElementById('card-badge').textContent  = w.type==='easy'?'쉬운 단어':'교과 단어';
+  document.getElementById('card-badge').className    = 'card-type-badge '+(w.type==='easy'?'badge-easy':'badge-hard');
+  document.getElementById('card-word').textContent   = w.w;
+  document.getElementById('card-hint').textContent   = w.hint;
+  document.getElementById('card-meaning').textContent= w.meaning;
+  document.getElementById('card-example').innerHTML  = '예문: '+w.example;
+  document.getElementById('fc-prog-text').textContent= (fcIdx+1)+' / '+WORDS.length;
+  document.getElementById('fc-prog-fill').style.width= (((fcIdx+1)/WORDS.length)*100)+'%';
+  document.getElementById('fc-next-btn').textContent = fcIdx===WORDS.length-1 ? '복습하기 →' : '다음 →';
+}
+function flipCard(){
+  var card=document.getElementById('main-card');
+  fcFlipped=!fcFlipped;
+  card.classList.toggle('flipped',fcFlipped);
+}
+function prevCard(){ if(fcIdx>0){fcIdx--;renderCard();} }
+function nextCard(){
+  if(fcIdx<WORDS.length-1){fcIdx++;renderCard();}
+  else{ buildReview(); showScreen('screen-review'); }
+}
+function speakWord(){
+  speak(WORDS[fcIdx].w);
+}
+function speakExample(){
+  var txt=WORDS[fcIdx].example.replace(/<em>|<\/em>/g,'');
+  speak(txt);
+}
+function speak(txt){
+  if(!('speechSynthesis' in window))return;
+  var u=new SpeechSynthesisUtterance(txt);
+  u.lang='ko-KR';u.rate=0.85;
+  speechSynthesis.cancel();speechSynthesis.speak(u);
+}
+
+/* ════ REVIEW ════ */
+function buildReview(){
+  var grid=document.getElementById('review-grid');
+  grid.innerHTML='';
+  WORDS.forEach(function(w){
+    var d=document.createElement('div');
+    d.className='review-card '+(w.type==='easy'?'easy-card':'hard-card');
+    d.innerHTML='<div class="rw">'+w.w+'</div><div class="rm">'+w.meaning+'</div>';
+    d.onclick=function(){speak(w.w);};
+    grid.appendChild(d);
+  });
+}
+
+/* ════ QUIZ ════ */
+function startQuiz(){
+  quizList=shuffle(WORDS.slice());
+  quizIdx=0;quizScore=0;quizAnswered=false;
+  showScreen('screen-quiz');renderQuiz();
+}
+function renderQuiz(){
+  var q=quizList[quizIdx];
+  document.getElementById('quiz-q-badge').textContent=(quizIdx+1)+' / '+quizList.length;
+  document.getElementById('quiz-word').textContent=q.w;
+  document.getElementById('quiz-feedback').textContent='';
+  document.getElementById('quiz-feedback').className='quiz-feedback';
+  document.getElementById('quiz-next').style.display='none';
+  quizAnswered=false;
+
+  /* 보기 4개: 정답 + 오답 3개 */
+  var wrongs=shuffle(WORDS.filter(function(w){return w.w!==q.w;})).slice(0,3);
+  var opts=shuffle([q].concat(wrongs));
+
+  var ch=document.getElementById('quiz-choices');
+  ch.innerHTML='';
+  opts.forEach(function(o){
+    var b=document.createElement('button');
+    b.className='qc-btn';
+    b.textContent=o.meaning.length>30?o.meaning.slice(0,28)+'…':o.meaning;
+    b.onclick=function(){selectQuiz(o.w===q.w,b,q);};
+    ch.appendChild(b);
+  });
+}
+function selectQuiz(correct,btn,q){
+  if(quizAnswered)return;
+  quizAnswered=true;
+  var btns=document.querySelectorAll('.qc-btn');
+  btns.forEach(function(b){b.disabled=true;});
+  var fb=document.getElementById('quiz-feedback');
+  if(correct){
+    quizScore++;
+    btn.classList.add('correct');
+    fb.textContent='정답이에요!';fb.className='quiz-feedback ok';
+    launchConfetti(1400);
+  } else {
+    btn.classList.add('wrong');
+    /* 정답 표시 */
+    btns.forEach(function(b){
+      if(b.textContent===(q.meaning.length>30?q.meaning.slice(0,28)+'…':q.meaning))
+        b.classList.add('correct');
+    });
+    fb.textContent='아쉬워요. 정답은 파란색이에요.';fb.className='quiz-feedback ng';
+  }
+  document.getElementById('quiz-next').style.display='block';
+}
+function nextQuiz(){
+  quizIdx++;
+  if(quizIdx>=quizList.length){showResult();return;}
+  renderQuiz();
+}
+
+/* ════ RESULT ════ */
+function showResult(){
+  showScreen('screen-result');
+  var total=quizList.length;
+  var pct=Math.round((quizScore/total)*100);
+  var icon,title,sub,msg;
+  if(pct===100){icon='🌟';title='완벽해요!';sub='20개 전부 맞혔어요!';msg='오늘 배운 단어를 완벽하게 익혔어요.\n내일도 이렇게 해봐요!';}
+  else if(pct>=75){icon='⭐';title='잘했어요!';sub='거의 다 맞혔어요!';msg='틀린 단어를 복습 화면에서 한 번 더 확인해보세요.';}
+  else if(pct>=50){icon='👍';title='잘 하고 있어요';sub='절반 이상 맞혔어요!';msg='틀린 단어는 소리를 들으면서 다시 읽어보세요.';}
+  else{icon='💪';title='다시 도전해봐요';sub='';msg='단어 카드로 한 번 더 읽고 퀴즈를 다시 풀어보세요!';}
+  document.getElementById('res-icon').textContent=icon;
+  document.getElementById('res-title').textContent=title;
+  document.getElementById('res-sub').textContent=sub;
+  document.getElementById('res-score').textContent=total+'개 중 '+quizScore+'개 정답';
+  document.getElementById('res-msg').textContent=msg;
+  if(pct>=75)launchConfetti(3000);
+}
+function restartQuiz(){quizList=shuffle(WORDS.slice());quizIdx=0;quizScore=0;quizAnswered=false;showScreen('screen-quiz');renderQuiz();}
+function goReview(){buildReview();showScreen('screen-review');}
+
+/* ════ UTIL ════ */
+function shuffle(arr){
+  for(var i=arr.length-1;i>0;i--){
+    var j=Math.floor(Math.random()*(i+1));
+    var t=arr[i];arr[i]=arr[j];arr[j]=t;
+  }
+  return arr;
+}
+
+/* ════ CONFETTI ════ */
+var canvas=document.getElementById('confetti-canvas');
+var ctx=canvas.getContext('2d');
+var particles=[],animId=null;
+var CC=['#1D9E75','#5DCAA5','#378ADD','#EF9F27','#D85A30','#D4537E','#fac775','#AFA9EC'];
+function launchConfetti(dur){
+  canvas.width=window.innerWidth;canvas.height=window.innerHeight;
+  particles=[];
+  for(var i=0;i<90;i++){
+    particles.push({x:Math.random()*canvas.width,y:-12,
+      w:6+Math.random()*8,h:9+Math.random()*9,
+      color:CC[Math.floor(Math.random()*CC.length)],
+      vx:(Math.random()-.5)*5,vy:3+Math.random()*4,
+      rot:Math.random()*360,rotV:(Math.random()-.5)*7});
+  }
+  if(animId)cancelAnimationFrame(animId);
+  var end=Date.now()+dur;
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    particles.forEach(function(p){
+      ctx.save();ctx.translate(p.x+p.w/2,p.y+p.h/2);
+      ctx.rotate(p.rot*Math.PI/180);ctx.fillStyle=p.color;
+      ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);ctx.restore();
+      p.x+=p.vx;p.y+=p.vy;p.rot+=p.rotV;p.vy+=.09;
+    });
+    if(Date.now()<end)animId=requestAnimationFrame(draw);
+    else ctx.clearRect(0,0,canvas.width,canvas.height);
+  }
+  draw();
+}
+</script>
+</body>
+</html>
